@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TIB LMS Go-Live Tracker</title>
+<style>
+  :root{
+    --navy:#1F3864;
+    --navy-dark:#152847;
+    --teal:#1F7A8C;
+    --teal-light:#e6f2f4;
+    --amber:#C65911;
+    --amber-light:#fdf1e6;
+    --bg:#f4f6f8;
+    --card:#ffffff;
+    --border:#dfe4ea;
+    --text:#1c2733;
+    --text-mute:#5f6b7a;
+    --red:#c0392b;
+    --red-light:#fbe9e7;
+    --green:#1e7a4c;
+    --green-light:#e6f4ec;
+    --gray:#8a94a1;
+    --gray-light:#eef1f4;
+    --radius:8px;
+    --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    -webkit-font-smoothing:antialiased;
+  }
+  header{
+    background:linear-gradient(135deg,var(--navy) 0%,var(--navy-dark) 100%);
+    color:#fff;
+    padding:22px 28px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:12px;
+    border-bottom:4px solid var(--amber);
+  }
+  header .titleblock h1{
+    margin:0;
+    font-size:1.4rem;
+    font-weight:700;
+    letter-spacing:0.2px;
+  }
+  header .titleblock p{
+    margin:4px 0 0;
+    font-size:0.82rem;
+    color:#c9d6e8;
+  }
+  header .meta{
+    display:flex;
+    gap:22px;
+    align-items:center;
+    flex-wrap:wrap;
+  }
+  .countdown{
+    background:rgba(255,255,255,0.08);
+    border:1px solid rgba(255,255,255,0.18);
+    border-radius:var(--radius);
+    padding:8px 16px;
+    text-align:center;
+    min-width:120px;
+  }
+  .countdown .num{
+    font-size:1.5rem;
+    font-weight:700;
+    color:#ffcf9e;
+    font-family:var(--mono);
+    line-height:1;
+  }
+  .countdown .lbl{
+    font-size:0.68rem;
+    text-transform:uppercase;
+    letter-spacing:0.6px;
+    color:#c9d6e8;
+    margin-top:3px;
+  }
+
+  main{
+    max-width:1500px;
+    margin:0 auto;
+    padding:22px 24px 60px;
+  }
+
+  .stats-row{
+    display:grid;
+    grid-template-columns:repeat(6,1fr);
+    gap:12px;
+    margin-bottom:20px;
+  }
+  .stat-card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:14px 16px;
+    box-shadow:0 1px 2px rgba(20,30,50,0.04);
+  }
+  .stat-card .n{
+    font-size:1.6rem;
+    font-weight:700;
+    color:var(--navy);
+    font-family:var(--mono);
+  }
+  .stat-card .l{
+    font-size:0.72rem;
+    color:var(--text-mute);
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    margin-top:2px;
+  }
+  .stat-card.overdue .n{color:var(--red);}
+  .stat-card.done .n{color:var(--green);}
+  .stat-card.progress .n{color:var(--teal);}
+
+  .progress-wrap{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:14px 18px;
+    margin-bottom:20px;
+  }
+  .progress-wrap .top{
+    display:flex;
+    justify-content:space-between;
+    font-size:0.8rem;
+    color:var(--text-mute);
+    margin-bottom:8px;
+  }
+  .progress-bar-bg{
+    height:10px;
+    background:var(--gray-light);
+    border-radius:5px;
+    overflow:hidden;
+  }
+  .progress-bar-fill{
+    height:100%;
+    background:linear-gradient(90deg,var(--teal),var(--navy));
+    border-radius:5px;
+    transition:width 0.3s ease;
+  }
+
+  .toolbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+    margin-bottom:14px;
+  }
+  .toolbar .filters{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    align-items:center;
+  }
+  select, input[type=text], input[type=date], textarea{
+    font-family:inherit;
+    font-size:0.85rem;
+    border:1px solid var(--border);
+    border-radius:6px;
+    padding:7px 9px;
+    background:#fff;
+    color:var(--text);
+  }
+  select:focus, input:focus, textarea:focus{
+    outline:2px solid var(--teal);
+    outline-offset:1px;
+  }
+  .btn{
+    font-family:inherit;
+    font-size:0.83rem;
+    font-weight:600;
+    border:none;
+    border-radius:6px;
+    padding:8px 15px;
+    cursor:pointer;
+    transition:filter 0.15s ease, transform 0.05s ease;
+  }
+  .btn:active{transform:translateY(1px);}
+  .btn-primary{background:var(--amber); color:#fff;}
+  .btn-primary:hover{filter:brightness(1.08);}
+  .btn-secondary{background:var(--navy); color:#fff;}
+  .btn-secondary:hover{filter:brightness(1.15);}
+  .btn-ghost{background:transparent; color:var(--navy); border:1px solid var(--border);}
+  .btn-ghost:hover{background:var(--gray-light);}
+  .btn-danger-ghost{background:transparent; color:var(--red); border:1px solid #f0c4bd;}
+  .btn-danger-ghost:hover{background:var(--red-light);}
+  .btn-sm{padding:5px 9px; font-size:0.75rem;}
+
+  .table-scroll{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    overflow-x:auto;
+    box-shadow:0 1px 2px rgba(20,30,50,0.04);
+  }
+  table{
+    border-collapse:collapse;
+    width:100%;
+    min-width:1400px;
+    font-size:0.83rem;
+  }
+  thead th{
+    background:var(--navy);
+    color:#fff;
+    text-align:left;
+    padding:10px 12px;
+    font-weight:600;
+    font-size:0.72rem;
+    text-transform:uppercase;
+    letter-spacing:0.4px;
+    position:sticky;
+    top:0;
+    white-space:nowrap;
+  }
+  tbody tr{
+    border-bottom:1px solid var(--border);
+  }
+  tbody tr:hover{background:#f9fbfc;}
+  tbody tr.overdue-row{background:var(--red-light);}
+  tbody tr.overdue-row:hover{background:#f9dcd6;}
+  tbody tr.coordinator-row td.assigned-cell{font-weight:700;}
+  td{
+    padding:9px 12px;
+    vertical-align:top;
+  }
+  td.ref-cell{
+    font-family:var(--mono);
+    font-weight:700;
+    color:var(--navy);
+    white-space:nowrap;
+  }
+  td.task-cell{
+    min-width:230px;
+    max-width:320px;
+  }
+  td.task-cell textarea, td.notes-cell textarea{
+    width:100%;
+    min-height:38px;
+    resize:vertical;
+    font-size:0.83rem;
+    border:1px solid transparent;
+    background:transparent;
+    padding:3px 4px;
+    border-radius:4px;
+  }
+  td.task-cell textarea:hover, td.notes-cell textarea:hover,
+  td.task-cell textarea:focus, td.notes-cell textarea:focus{
+    border-color:var(--border);
+    background:#fff;
+  }
+  td.notes-cell{min-width:200px; color:var(--text-mute);}
+  input.cell-input{
+    width:100%;
+    border:1px solid transparent;
+    background:transparent;
+    padding:4px 5px;
+    border-radius:4px;
+  }
+  input.cell-input:hover, input.cell-input:focus{
+    border-color:var(--border);
+    background:#fff;
+  }
+  .date-cell input{width:132px;}
+  .prereq-cell input{width:70px; font-family:var(--mono); text-align:center;}
+
+  select.assignee-select, select.status-select{
+    width:100%;
+    border:1px solid transparent;
+    background:transparent;
+    font-weight:600;
+    padding:4px 3px;
+    cursor:pointer;
+  }
+  select.assignee-select:hover, select.status-select:hover{border-color:var(--border); background:#fff;}
+
+  .badge{
+    display:inline-block;
+    padding:3px 9px;
+    border-radius:20px;
+    font-size:0.72rem;
+    font-weight:700;
+    white-space:nowrap;
+  }
+  .badge-notstarted{background:var(--gray-light); color:var(--text-mute);}
+  .badge-inprogress{background:var(--teal-light); color:var(--teal);}
+  .badge-blocked{background:var(--red-light); color:var(--red);}
+  .badge-completed{background:var(--green-light); color:var(--green);}
+
+  .coord-tag{
+    display:inline-block;
+    margin-left:5px;
+    font-size:0.62rem;
+    background:var(--amber);
+    color:#fff;
+    padding:1px 6px;
+    border-radius:10px;
+    font-weight:700;
+    letter-spacing:0.3px;
+    vertical-align:middle;
+  }
+
+  .actions-cell{white-space:nowrap;}
+  .actions-cell button{margin-right:4px;}
+
+  .due-warn{color:var(--red); font-weight:700;}
+  .due-soon{color:var(--amber); font-weight:700;}
+
+  footer{
+    text-align:center;
+    color:var(--text-mute);
+    font-size:0.75rem;
+    padding:24px 0 10px;
+  }
+
+  .empty-state{
+    text-align:center;
+    padding:50px 20px;
+    color:var(--text-mute);
+  }
+
+  .toast{
+    position:fixed;
+    bottom:22px;
+    right:22px;
+    background:var(--navy);
+    color:#fff;
+    padding:10px 18px;
+    border-radius:6px;
+    font-size:0.85rem;
+    box-shadow:0 4px 14px rgba(0,0,0,0.2);
+    opacity:0;
+    transform:translateY(8px);
+    transition:all 0.25s ease;
+    pointer-events:none;
+    z-index:999;
+  }
+  .toast.show{opacity:1; transform:translateY(0);}
+
+  @media (max-width:900px){
+    .stats-row{grid-template-columns:repeat(3,1fr);}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="titleblock">
+    <h1>TIB Systems &mdash; LMS Go-Live Project Tracker</h1>
+    <p>Minimum checklist to Go-Live &middot; Coordinator: <strong>Boo</strong></p>
+  </div>
+  <div class="meta">
+    <div class="countdown">
+      <div class="num" id="daysLeft">&mdash;</div>
+      <div class="lbl">Days to Go-Live</div>
+    </div>
+    <div class="countdown">
+      <div class="num" id="goliveDateDisplay" style="font-size:1.05rem;">&mdash;</div>
+      <div class="lbl">Target Go-Live Date</div>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <div class="stats-row" id="statsRow"></div>
+
+  <div class="progress-wrap">
+    <div class="top">
+      <span>Overall Completion</span>
+      <span id="progressPct">0%</span>
+    </div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill" style="width:0%"></div></div>
+  </div>
+
+  <div class="toolbar">
+    <div class="filters">
+      <select id="filterAssignee"><option value="">All Assignees</option></select>
+      <select id="filterStatus">
+        <option value="">All Statuses</option>
+        <option value="Not Started">Not Started</option>
+        <option value="In Progress">In Progress</option>
+        <option value="Blocked">Blocked</option>
+        <option value="Completed">Completed</option>
+      </select>
+      <input type="text" id="searchBox" placeholder="Search tasks or notes...">
+      <button class="btn btn-ghost btn-sm" id="clearFilters">Clear</button>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-ghost" id="exportCsv">Export CSV</button>
+      <button class="btn btn-secondary" id="setGolive">Set Go-Live Date</button>
+      <button class="btn btn-primary" id="addTaskBtn">+ Add Task</button>
+    </div>
+  </div>
+
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Ref No</th>
+          <th style="min-width:230px;">Task</th>
+          <th>Assigned To</th>
+          <th>Start Date</th>
+          <th>End Date</th>
+          <th>Due Date</th>
+          <th>Prereq Ref</th>
+          <th>Status</th>
+          <th style="min-width:200px;">Notes / Comments</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="taskBody"></tbody>
+    </table>
+  </div>
+  <div class="empty-state" id="emptyState" style="display:none;">No tasks match your filters.</div>
+
+</main>
+
+<footer>TIB Systems Inc. &middot; LMS Go-Live Tracker &middot; data stored locally in this browser</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'tib_golive_tasks_v1';
+const GOLIVE_KEY = 'tib_golive_date_v1';
+const ASSIGNEES = ['Isaac', 'Boo', 'Segun', 'Adeniyi', 'Executive Assistant'];
+const COORDINATOR = 'Boo';
+const STATUSES = ['Not Started', 'In Progress', 'Blocked', 'Completed'];
+
+function todayISO(){ return new Date().toISOString().slice(0,10); }
+function addDays(iso, n){
+  const d = new Date(iso + 'T00:00:00');
+  d.setDate(d.getDate() + n);
+  return d.toISOString().slice(0,10);
+}
+
+const DEFAULT_TASKS = [
+  "Onboarding staff",
+  "Update handover notes - remove KAJABI ad KABO email",
+  "List LMS to test and list of functionalities per LMS",
+  "Review & QA all User manuals",
+  "TIB emails admin, add users, etc.",
+  "Review Cohort user manuals",
+  "Review Instructor Scope of Work",
+  "Create Class Community and group emails",
+  "Create Alumni Communities and emails",
+  "Develop LMS update procedures",
+  "Test all document downloads",
+  "Cohort students Status Dashboard",
+  "Procedure for creating live video demo",
+  "Procedures for creating AI HeyGen videos from script",
+  "Procedures for creating Pictory AI videos from script",
+  "Review all JD for KABO",
+  "Review Employment contract for KABO",
+  "Give EA access to monitor key TIB emails and manage",
+  "Open TIB bank account",
+  "Hire and train Cohort instructors",
+  "Manage marketing GO-LIVE project as designed by Claude",
+  "Create Primary Company websites and add LMS homepages",
+  "Create TIB Company shared folder",
+  "Create COHORT class shared folder per student",
+  "Develop weekly status report template and meeting agenda"
+];
+
+function buildDefaultData(){
+  const start = todayISO();
+  const due = addDays(start, 7);
+  return DEFAULT_TASKS.map((t,i)=>({
+    id: 'T' + String(i+1).padStart(2,'0'),
+    task: t,
+    assignee: '',
+    start: start,
+    end: due,
+    due: due,
+    prereq: '',
+    status: 'Not Started',
+    notes: ''
+  }));
+}
+
+let tasks = [];
+let golive = '';
+
+function loadData(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    tasks = raw ? JSON.parse(raw) : buildDefaultData();
+  }catch(e){
+    tasks = buildDefaultData();
+  }
+  try{
+    golive = localStorage.getItem(GOLIVE_KEY) || addDays(todayISO(), 7);
+  }catch(e){
+    golive = addDays(todayISO(), 7);
+  }
+}
+
+function saveData(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    localStorage.setItem(GOLIVE_KEY, golive);
+  }catch(e){
+    showToast('Warning: could not save (storage unavailable)');
+  }
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._tm);
+  showToast._tm = setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+function nextRefNo(){
+  let max = 0;
+  tasks.forEach(t=>{
+    const m = /^T(\d+)$/.exec(t.id);
+    if(m) max = Math.max(max, parseInt(m[1],10));
+  });
+  return 'T' + String(max+1).padStart(2,'0');
+}
+
+function statusBadgeClass(status){
+  switch(status){
+    case 'Completed': return 'badge-completed';
+    case 'In Progress': return 'badge-inprogress';
+    case 'Blocked': return 'badge-blocked';
+    default: return 'badge-notstarted';
+  }
+}
+
+function isOverdue(t){
+  if(t.status === 'Completed') return false;
+  if(!t.due) return false;
+  return t.due < todayISO();
+}
+function isDueSoon(t){
+  if(t.status === 'Completed') return false;
+  if(!t.due) return false;
+  const diff = (new Date(t.due) - new Date(todayISO())) / 86400000;
+  return diff >= 0 && diff <= 2;
+}
+
+function populateAssigneeFilter(){
+  const sel = document.getElementById('filterAssignee');
+  sel.querySelectorAll('option:not(:first-child)').forEach(o=>o.remove());
+  ASSIGNEES.forEach(a=>{
+    const o = document.createElement('option');
+    o.value = a; o.textContent = a + (a===COORDINATOR ? ' (Coordinator)' : '');
+    sel.appendChild(o);
+  });
+}
+
+function renderStats(){
+  const total = tasks.length;
+  const completed = tasks.filter(t=>t.status==='Completed').length;
+  const inProgress = tasks.filter(t=>t.status==='In Progress').length;
+  const blocked = tasks.filter(t=>t.status==='Blocked').length;
+  const overdue = tasks.filter(isOverdue).length;
+  const notStarted = tasks.filter(t=>t.status==='Not Started').length;
+
+  const cards = [
+    {n:total, l:'Total Tasks', cls:''},
+    {n:notStarted, l:'Not Started', cls:''},
+    {n:inProgress, l:'In Progress', cls:'progress'},
+    {n:blocked, l:'Blocked', cls:'overdue'},
+    {n:completed, l:'Completed', cls:'done'},
+    {n:overdue, l:'Overdue', cls:'overdue'},
+  ];
+  document.getElementById('statsRow').innerHTML = cards.map(c=>
+    `<div class="stat-card ${c.cls}"><div class="n">${c.n}</div><div class="l">${c.l}</div></div>`
+  ).join('');
+
+  const pct = total ? Math.round((completed/total)*100) : 0;
+  document.getElementById('progressPct').textContent = pct + '%';
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+function renderCountdown(){
+  const d = Math.ceil((new Date(golive) - new Date(todayISO())) / 86400000);
+  document.getElementById('daysLeft').textContent = isNaN(d) ? '\u2014' : (d < 0 ? 'Past due' : d);
+  document.getElementById('goliveDateDisplay').textContent = golive || '\u2014';
+}
+
+function getFiltered(){
+  const a = document.getElementById('filterAssignee').value;
+  const s = document.getElementById('filterStatus').value;
+  const q = document.getElementById('searchBox').value.trim().toLowerCase();
+  return tasks.filter(t=>{
+    if(a && t.assignee !== a) return false;
+    if(s && t.status !== s) return false;
+    if(q && !(t.task.toLowerCase().includes(q) || (t.notes||'').toLowerCase().includes(q) || t.id.toLowerCase().includes(q))) return false;
+    return true;
+  });
+}
+
+function optionsHtml(list, selected, includeBlank){
+  let html = includeBlank ? `<option value="" ${!selected?'selected':''}>Unassigned</option>` : '';
+  list.forEach(v=>{
+    html += `<option value="${v}" ${v===selected?'selected':''}>${v}</option>`;
+  });
+  return html;
+}
+
+function render(){
+  populateAssigneeFilter();
+  // restore filter selection after repopulating
+  renderStats();
+  renderCountdown();
+
+  const rows = getFiltered();
+  const body = document.getElementById('taskBody');
+  document.getElementById('emptyState').style.display = rows.length ? 'none' : 'block';
+
+  body.innerHTML = rows.map(t=>{
+    const overdue = isOverdue(t);
+    const soon = isDueSoon(t);
+    const dueClass = overdue ? 'due-warn' : (soon ? 'due-soon' : '');
+    const coordClass = t.assignee === COORDINATOR ? 'coordinator-row' : '';
+    return `
+    <tr class="${overdue?'overdue-row':''} ${coordClass}" data-id="${t.id}">
+      <td class="ref-cell">${t.id}</td>
+      <td class="task-cell"><textarea data-field="task" rows="2">${escapeHtml(t.task)}</textarea></td>
+      <td class="assigned-cell">
+        <select class="assignee-select" data-field="assignee">
+          ${optionsHtml(ASSIGNEES, t.assignee, true)}
+        </select>
+        ${t.assignee===COORDINATOR ? '<span class="coord-tag">COORD</span>' : ''}
+      </td>
+      <td class="date-cell"><input type="date" data-field="start" value="${t.start||''}"></td>
+      <td class="date-cell"><input type="date" data-field="end" value="${t.end||''}"></td>
+      <td class="date-cell"><input type="date" data-field="due" value="${t.due||''}" class="${dueClass}"></td>
+      <td class="prereq-cell"><input type="text" data-field="prereq" value="${escapeHtml(t.prereq||'')}" placeholder="e.g. T03"></td>
+      <td>
+        <select class="status-select" data-field="status">
+          ${STATUSES.map(s=>`<option value="${s}" ${s===t.status?'selected':''}>${s}</option>`).join('')}
+        </select>
+      </td>
+      <td class="notes-cell"><textarea data-field="notes" rows="2" placeholder="Add notes...">${escapeHtml(t.notes||'')}</textarea></td>
+      <td class="actions-cell">
+        <button class="btn btn-danger-ghost btn-sm" data-action="delete">Delete</button>
+      </td>
+    </tr>`;
+  }).join('');
+
+  // re-apply filter values (since populateAssigneeFilter clears them) -- handled via preserved values below
+}
+
+function escapeHtml(s){
+  return (s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+document.addEventListener('input', e=>{
+  const row = e.target.closest('tr[data-id]');
+  if(!row) return;
+  const id = row.dataset.id;
+  const field = e.target.dataset.field;
+  if(!field) return;
+  const task = tasks.find(t=>t.id===id);
+  if(!task) return;
+  task[field] = e.target.value;
+  saveData();
+  if(field==='status' || field==='due' || field==='assignee'){
+    render();
+  }
+});
+
+document.addEventListener('click', e=>{
+  const btn = e.target.closest('button[data-action]');
+  if(!btn) return;
+  const row = btn.closest('tr[data-id]');
+  const id = row.dataset.id;
+  if(btn.dataset.action === 'delete'){
+    const t = tasks.find(x=>x.id===id);
+    if(confirm(`Delete task ${id}: "${t ? t.task : ''}"?`)){
+      tasks = tasks.filter(x=>x.id!==id);
+      saveData();
+      render();
+      showToast('Task deleted');
+    }
+  }
+});
+
+document.getElementById('addTaskBtn').addEventListener('click', ()=>{
+  const id = nextRefNo();
+  const start = todayISO();
+  tasks.push({
+    id, task: 'New task - click to edit', assignee: '', start,
+    end: golive || addDays(start,7), due: golive || addDays(start,7),
+    prereq: '', status: 'Not Started', notes: ''
+  });
+  saveData();
+  render();
+  showToast(`Task ${id} added`);
+});
+
+document.getElementById('setGolive').addEventListener('click', ()=>{
+  const input = prompt('Set target Go-Live date (YYYY-MM-DD):', golive || addDays(todayISO(),7));
+  if(input && /^\d{4}-\d{2}-\d{2}$/.test(input)){
+    golive = input;
+    saveData();
+    render();
+    showToast('Go-live date updated');
+  }else if(input !== null){
+    alert('Please enter a valid date in YYYY-MM-DD format.');
+  }
+});
+
+['filterAssignee','filterStatus','searchBox'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', render);
+  document.getElementById(id).addEventListener('change', render);
+});
+
+document.getElementById('clearFilters').addEventListener('click', ()=>{
+  document.getElementById('filterAssignee').value = '';
+  document.getElementById('filterStatus').value = '';
+  document.getElementById('searchBox').value = '';
+  render();
+});
+
+document.getElementById('exportCsv').addEventListener('click', ()=>{
+  const headers = ['Ref No','Task','Assigned To','Start Date','End Date','Due Date','Prerequisite Ref','Status','Notes'];
+  const rows = tasks.map(t=>[t.id,t.task,t.assignee,t.start,t.end,t.due,t.prereq,t.status,t.notes]);
+  const csv = [headers, ...rows].map(r=>r.map(v=>`"${String(v||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `TIB_LMS_GoLive_Tracker_${todayISO()}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('CSV exported');
+});
+
+// init
+loadData();
+render();
+</script>
+
+</body>
+</html>
